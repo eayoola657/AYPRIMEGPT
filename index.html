@@ -1,0 +1,324 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#07132f">
+  <meta name="description" content="AY PRIME GPT - Your premium AI assistant.">
+  <title>AY PRIME GPT</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+<div class="app">
+
+  <!-- AUTHENTICATION SECTION -->
+
+  <section id="authScreen" class="auth-screen">
+
+    <div class="auth-brand">
+      <div class="brand-icon">AY</div>
+      <h1>AY PRIME <span>GPT</span></h1>
+      <p>INTELLIGENCE REDEFINED</p>
+    </div>
+
+    <!-- LOGIN -->
+
+    <div class="auth-card" id="loginForm">
+
+      <h2>Welcome back.</h2>
+      <p class="auth-description">
+        Sign in to continue your journey.
+      </p>
+
+      <form id="loginFormElement">
+
+        <label>Email or Username</label>
+        <input type="text" id="loginIdentity"
+          placeholder="Enter email or username" required>
+
+        <label>Password</label>
+        <input type="password" id="loginPassword"
+          placeholder="Enter your password" required>
+
+        <button type="button" id="forgotLink" class="forgot-link">
+          Forgot password?
+        </button>
+
+        <button type="submit" class="primary-btn">
+          Sign In
+        </button>
+
+      </form>
+
+      <p class="auth-switch">
+        Don't have an account?
+        <button type="button" id="showSignup">Create Account</button>
+      </p>
+
+    </div>
+
+    <!-- SIGN UP -->
+
+    <div class="auth-card hidden" id="signupForm">
+
+      <h2>Create your account.</h2>
+      <p class="auth-description">
+        Join the AY PRIME GPT experience.
+      </p>
+
+      <form id="signupFormElement">
+
+        <label>Full Name</label>
+        <input type="text" id="signupName"
+          placeholder="Your full name" required>
+
+        <label>Username</label>
+        <input type="text" id="signupUsername"
+          placeholder="Choose a username" required>
+
+        <label>Email Address</label>
+        <input type="email" id="signupEmail"
+          placeholder="Your email address" required>
+
+        <label>Password</label>
+        <input type="password" id="signupPassword"
+          placeholder="Create a password" minlength="8" required>
+
+        <label>Confirm Password</label>
+        <input type="password" id="confirmPassword"
+          placeholder="Confirm your password" required>
+
+        <button type="submit" class="primary-btn">
+          Create Account
+        </button>
+
+      </form>
+
+      <p class="auth-switch">
+        Already have an account?
+        <button type="button" id="showLogin">Sign In</button>
+      </p>
+
+    </div>
+
+    <!-- FORGOT PASSWORD -->
+
+    <div class="auth-card hidden" id="forgotForm">
+
+      <h2>Reset password.</h2>
+      <p class="auth-description">
+        Enter your email to request a password reset.
+      </p>
+
+      <form id="forgotFormElement">
+
+        <label>Email Address</label>
+        <input type="email" id="resetEmail"
+          placeholder="Enter your registered email" required>
+
+        <button type="submit" class="primary-btn">
+          Send Reset Link
+        </button>
+
+      </form>
+
+      <p class="auth-switch">
+        Remembered your password?
+        <button type="button" id="backToLogin">Sign In</button>
+      </p>
+
+    </div>
+
+    <p class="auth-footer">
+      © 2027 AY PRIME GPT. All rights reserved.
+    </p>
+
+  </section>
+
+
+  <!-- MAIN AI APPLICATION -->
+
+  <section id="mainApp" class="main-app hidden">
+
+    <!-- HEADER -->
+
+    <header class="topbar">
+
+      <div class="brand">
+        <div class="brand-icon">AY</div>
+
+        <div class="brand-info">
+          <h2>AY PRIME <span>GPT</span></h2>
+          <small>INTELLIGENCE REDEFINED</small>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button id="newChat" class="icon-btn">＋</button>
+        <button id="menuButton" class="icon-btn">☰</button>
+      </div>
+
+    </header>
+
+
+    <!-- USER MENU -->
+
+    <div id="userMenu" class="user-menu hidden">
+
+      <div class="user-info">
+        <strong id="profileName">AY PRIME USER</strong>
+        <small id="profileEmail">user@email.com</small>
+      </div>
+
+      <button id="logoutButton">Sign Out</button>
+
+    </div>
+
+
+    <!-- CHAT AREA -->
+
+    <main class="chat-area" id="chatArea">
+
+      <!-- WELCOME SCREEN -->
+
+      <section class="welcome" id="welcome">
+
+        <div class="ai-orb">
+          <div class="orb-inner">AY</div>
+        </div>
+
+        <p class="eyebrow">YOUR PERSONAL AI</p>
+
+        <h1>
+          Intelligence at<br>
+          <span>your fingertips.</span>
+        </h1>
+
+        <p class="welcome-text">
+          Hello! I'm AY PRIME GPT.
+
+          I'm here to help you think, create, learn,
+          code and solve problems.
+
+          What shall we work on today?
+        </p>
+
+        <!-- SUGGESTIONS -->
+
+        <div class="suggestions">
+
+          <button class="suggestion"
+            data-prompt="Help me build a professional website">
+            <span>⌘</span>
+            <div>
+              <strong>Build a website</strong>
+              <small>Create something amazing</small>
+            </div>
+          </button>
+
+          <button class="suggestion"
+            data-prompt="Teach me programming from zero">
+            <span>⌨</span>
+            <div>
+              <strong>Learn programming</strong>
+              <small>Start coding today</small>
+            </div>
+          </button>
+
+          <button class="suggestion"
+            data-prompt="Explain a difficult topic in simple English">
+            <span>✦</span>
+            <div>
+              <strong>Learn something</strong>
+              <small>Understand anything</small>
+            </div>
+          </button>
+
+          <button class="suggestion"
+            data-prompt="Help me solve a problem step by step">
+            <span>◈</span>
+            <div>
+              <strong>Solve a problem</strong>
+              <small>Let's figure it out</small>
+            </div>
+          </button>
+
+        </div>
+
+      </section>
+
+
+      <!-- CHAT MESSAGES -->
+
+      <div class="messages" id="messages"></div>
+
+    </main>
+
+
+    <!-- MESSAGE COMPOSER -->
+
+    <footer class="composer-area">
+
+      <div class="mode-switch">
+
+        <button class="mode active" data-mode="chat">
+          ✦ Chat
+        </button>
+
+        <button class="mode" data-mode="code">
+          ⌘ Coding
+        </button>
+
+      </div>
+
+
+      <!-- ATTACHMENT PREVIEW -->
+
+      <div id="attachmentPreview"
+        class="attachment-preview"></div>
+
+
+      <!-- MESSAGE INPUT -->
+
+      <div class="composer">
+
+        <button id="attachButton"
+          class="attach-btn" type="button">＋</button>
+
+        <textarea
+          id="userInput"
+          rows="1"
+          placeholder="Message AY PRIME GPT..."
+        ></textarea>
+
+        <input
+          type="file"
+          id="fileInput"
+          accept="image/*,.pdf,.txt,.doc,.docx,.js,.html,.css,.java,.py,.json"
+          multiple
+          hidden
+        >
+
+        <button id="sendButton" type="button">↑</button>
+
+      </div>
+
+      <p class="disclaimer">
+        AY PRIME GPT .
+      </p>
+
+    </footer>
+
+  </section>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="script.js"></script>
+
+</body>
+</html>
