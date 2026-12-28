@@ -1,8 +1,11 @@
 
-/* ==================================
+/* ==========================================
    AY PRIME GPT
-   SUPABASE CONNECTION
-================================== */
+   SUPABASE + GEMINI AI CONNECTION
+========================================== */
+
+
+/* SUPABASE CONNECTION */
 
 const SUPABASE_URL = "https://vnayksmjrcodyzcyjaxw.supabase.co";
 
@@ -12,6 +15,7 @@ const supabaseClient = window.supabase.createClient(
   SUPABASE_URL,
   SUPABASE_KEY
 );
+
 
 /* ELEMENTS */
 
@@ -34,11 +38,20 @@ const forgotFormElement = document.getElementById("forgotFormElement");
 const profileName = document.getElementById("profileName");
 const profileEmail = document.getElementById("profileEmail");
 
+const chatArea = document.getElementById("chatArea");
+const welcome = document.getElementById("welcome");
+const messages = document.getElementById("messages");
+
+const userInput = document.getElementById("userInput");
+const sendButton = document.getElementById("sendButton");
+
+
 /* NOTIFICATIONS */
 
 function notify(message) {
   alert(message);
 }
+
 
 /* AUTH SCREEN SWITCHING */
 
@@ -46,13 +59,26 @@ function showAuthScreen(screen) {
   loginForm.classList.add("hidden");
   signupForm.classList.add("hidden");
   forgotForm.classList.add("hidden");
+
   screen.classList.remove("hidden");
 }
 
-showSignup.addEventListener("click", () => showAuthScreen(signupForm));
-showLogin.addEventListener("click", () => showAuthScreen(loginForm));
-forgotLink.addEventListener("click", () => showAuthScreen(forgotForm));
-backToLogin.addEventListener("click", () => showAuthScreen(loginForm));
+showSignup.addEventListener("click", () => {
+  showAuthScreen(signupForm);
+});
+
+showLogin.addEventListener("click", () => {
+  showAuthScreen(loginForm);
+});
+
+forgotLink.addEventListener("click", () => {
+  showAuthScreen(forgotForm);
+});
+
+backToLogin.addEventListener("click", () => {
+  showAuthScreen(loginForm);
+});
+
 
 /* SHOW MAIN APP */
 
@@ -66,6 +92,7 @@ function openApp(user) {
   profileEmail.textContent = user.email || "";
 }
 
+
 /* SIGN UP */
 
 signupFormElement.addEventListener("submit", async (event) => {
@@ -74,8 +101,14 @@ signupFormElement.addEventListener("submit", async (event) => {
   const name = document.getElementById("signupName").value.trim();
   const username = document.getElementById("signupUsername").value.trim();
   const email = document.getElementById("signupEmail").value.trim();
+
   const password = document.getElementById("signupPassword").value;
   const confirmPassword = document.getElementById("confirmPassword").value;
+
+  if (!name || !username || !email || !password) {
+    notify("Please complete all fields.");
+    return;
+  }
 
   if (password.length < 8) {
     notify("Password must contain at least 8 characters.");
@@ -90,6 +123,7 @@ signupFormElement.addEventListener("submit", async (event) => {
   const { data, error } = await supabaseClient.auth.signUp({
     email,
     password,
+
     options: {
       data: {
         full_name: name,
@@ -106,20 +140,28 @@ signupFormElement.addEventListener("submit", async (event) => {
   if (data.session) {
     openApp(data.user);
   } else {
-    notify("Account created! Check your email to confirm your account, then sign in.");
+    notify(
+      "Account created! Check your email to confirm your account, then sign in."
+    );
+
     showAuthScreen(loginForm);
   }
+
 });
+
 
 /* LOGIN */
 
 loginFormElement.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const identity = document.getElementById("loginIdentity").value.trim();
-  const password = document.getElementById("loginPassword").value;
+  const identity =
+    document.getElementById("loginIdentity").value.trim();
 
-  if (identity.includes("@") === false) {
+  const password =
+    document.getElementById("loginPassword").value;
+
+  if (!identity.includes("@")) {
     notify("For now, please sign in using your email address.");
     return;
   }
@@ -136,16 +178,20 @@ loginFormElement.addEventListener("submit", async (event) => {
   }
 
   openApp(data.user);
+
 });
+
 
 /* FORGOT PASSWORD */
 
 forgotFormElement.addEventListener("submit", async (event) => {
   event.preventDefault();
 
-  const email = document.getElementById("resetEmail").value.trim();
+  const email =
+    document.getElementById("resetEmail").value.trim();
 
-  const { error } = await supabaseClient.auth.resetPasswordForEmail(email);
+  const { error } =
+    await supabaseClient.auth.resetPasswordForEmail(email);
 
   if (error) {
     notify(error.message);
@@ -153,165 +199,370 @@ forgotFormElement.addEventListener("submit", async (event) => {
   }
 
   notify("Password reset link sent. Check your email.");
+
 });
 
-/* RESTORE EXISTING SESSION */
+
+/* RESTORE SESSION */
 
 async function checkSession() {
-  const { data } = await supabaseClient.auth.getSession();
+
+  const { data, error } =
+    await supabaseClient.auth.getSession();
+
+  if (error) {
+    notify("Could not restore your session.");
+    return;
+  }
 
   if (data.session) {
     openApp(data.session.user);
   }
+
 }
 
 checkSession();
 
+
 /* AUTH STATE */
 
 supabaseClient.auth.onAuthStateChange((event, session) => {
+
   if (event === "SIGNED_OUT") {
+
     mainApp.classList.add("hidden");
     authScreen.classList.remove("hidden");
+
     showAuthScreen(loginForm);
+
+    chatHistory = [];
+
   }
+
 });
+
 
 /* LOGOUT */
 
-document.getElementById("logoutButton").addEventListener("click", async () => {
-  const { error } = await supabaseClient.auth.signOut();
+document.getElementById("logoutButton")
+  .addEventListener("click", async () => {
 
-  if (error) notify(error.message);
-});
+    const { error } =
+      await supabaseClient.auth.signOut();
 
-/* CHAT INTERFACE */
+    if (error) {
+      notify(error.message);
+    }
 
-const chatArea = document.getElementById("chatArea");
-const welcome = document.getElementById("welcome");
-const messages = document.getElementById("messages");
-const userInput = document.getElementById("userInput");
-const sendButton = document.getElementById("sendButton");
+  });
+
+
+/* CHAT MODE */
 
 let currentMode = "chat";
 
+let chatHistory = [];
+
 document.querySelectorAll(".mode").forEach(button => {
+
   button.addEventListener("click", () => {
-    document.querySelectorAll(".mode").forEach(item =>
-      item.classList.remove("active")
-    );
+
+    document.querySelectorAll(".mode").forEach(item => {
+      item.classList.remove("active");
+    });
 
     button.classList.add("active");
+
     currentMode = button.dataset.mode;
 
-    userInput.placeholder = currentMode === "code"
-      ? "Describe the code you want to create..."
-      : "Message AY PRIME GPT...";
+    userInput.placeholder =
+      currentMode === "code"
+        ? "Describe the code you want to create..."
+        : "Message AY PRIME GPT...";
+
   });
+
 });
 
+
+/* ADD MESSAGE */
+
 function addMessage(content, sender) {
+
   const message = document.createElement("div");
+
   message.className = "message " + sender;
+
   message.textContent = content;
+
   messages.appendChild(message);
+
   chatArea.scrollTop = chatArea.scrollHeight;
+
+  return message;
+
 }
 
-function sendMessage() {
+
+/* SEND MESSAGE TO REAL AI */
+
+async function sendMessage() {
+
   const text = userInput.value.trim();
 
-  if (!text) return;
-
-  if (authScreen.classList.contains("hidden") === false) {
-    notify("Please sign in first.");
+  if (!text) {
     return;
   }
 
-  welcome.classList.add("hidden");
-  addMessage(text, "user");
-  userInput.value = "";
+  if (sendButton.disabled) {
+    return;
+  }
 
-  notify("Your message was received. AI connection is the next stage.");
+  try {
+
+    const { data, error } =
+      await supabaseClient.auth.getSession();
+
+    if (error || !data.session) {
+      notify("Please sign in again.");
+      return;
+    }
+
+    const session = data.session;
+
+    welcome.classList.add("hidden");
+
+    addMessage(text, "user");
+
+    userInput.value = "";
+
+    userInput.style.height = "auto";
+
+    const requestMessages = [
+      ...chatHistory,
+      {
+        role: "user",
+        text: text
+      }
+    ].slice(-20);
+
+    const loadingMessage = addMessage(
+      "AY PRIME GPT is thinking...",
+      "ai"
+    );
+
+    sendButton.disabled = true;
+
+    const response = await fetch(
+      "/.netlify/functions/chat",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type": "application/json",
+
+          "Authorization":
+            `Bearer ${session.access_token}`
+        },
+
+        body: JSON.stringify({
+          messages: requestMessages,
+          mode: currentMode
+        })
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(
+        result.error || "AI request failed."
+      );
+    }
+
+    if (!result.answer) {
+      throw new Error("The AI returned an empty response.");
+    }
+
+    loadingMessage.textContent = result.answer;
+
+    chatHistory = [
+      ...requestMessages,
+      {
+        role: "model",
+        text: result.answer
+      }
+    ].slice(-20);
+
+  } catch (error) {
+
+    console.error("AI connection error:", error);
+
+    addMessage(
+      "Sorry, something went wrong: " + error.message,
+      "ai"
+    );
+
+  } finally {
+
+    sendButton.disabled = false;
+
+    chatArea.scrollTop = chatArea.scrollHeight;
+
+  }
+
 }
+
+
+/* SEND BUTTON */
 
 sendButton.addEventListener("click", sendMessage);
 
+
+/* ENTER TO SEND */
+
 userInput.addEventListener("keydown", event => {
+
   if (event.key === "Enter" && !event.shiftKey) {
+
     event.preventDefault();
+
     sendMessage();
+
   }
+
 });
 
+
+/* AUTO RESIZE INPUT */
+
 userInput.addEventListener("input", () => {
+
   userInput.style.height = "auto";
+
   userInput.style.height =
     Math.min(userInput.scrollHeight, 120) + "px";
+
 });
+
 
 /* SUGGESTIONS */
 
 document.querySelectorAll(".suggestion").forEach(button => {
+
   button.addEventListener("click", () => {
+
     userInput.value = button.dataset.prompt;
+
     userInput.focus();
+
     userInput.dispatchEvent(new Event("input"));
+
   });
+
 });
+
 
 /* NEW CHAT */
 
-document.getElementById("newChat").addEventListener("click", () => {
-  messages.innerHTML = "";
-  welcome.classList.remove("hidden");
-  userInput.value = "";
-});
+document.getElementById("newChat")
+  .addEventListener("click", () => {
+
+    messages.innerHTML = "";
+
+    chatHistory = [];
+
+    welcome.classList.remove("hidden");
+
+    userInput.value = "";
+
+    userInput.focus();
+
+  });
+
 
 /* USER MENU */
 
-document.getElementById("menuButton").addEventListener("click", () => {
-  document.getElementById("userMenu").classList.toggle("hidden");
-});
+document.getElementById("menuButton")
+  .addEventListener("click", () => {
+
+    document.getElementById("userMenu")
+      .classList.toggle("hidden");
+
+  });
+
 
 /* ATTACHMENTS */
 
-const attachButton = document.getElementById("attachButton");
-const fileInput = document.getElementById("fileInput");
-const attachmentPreview = document.getElementById("attachmentPreview");
+const attachButton =
+  document.getElementById("attachButton");
+
+const fileInput =
+  document.getElementById("fileInput");
+
+const attachmentPreview =
+  document.getElementById("attachmentPreview");
 
 let selectedFiles = [];
 
-attachButton.addEventListener("click", () => fileInput.click());
 
-fileInput.addEventListener("change", () => {
-  selectedFiles.push(...Array.from(fileInput.files));
-  renderAttachments();
-  fileInput.value = "";
+attachButton.addEventListener("click", () => {
+  fileInput.click();
 });
 
+
+fileInput.addEventListener("change", () => {
+
+  selectedFiles.push(
+    ...Array.from(fileInput.files)
+  );
+
+  renderAttachments();
+
+  fileInput.value = "";
+
+});
+
+
 function renderAttachments() {
+
   attachmentPreview.innerHTML = "";
 
   selectedFiles.forEach((file, index) => {
+
     const item = document.createElement("div");
+
     item.className = "attachment-item";
 
     const name = document.createElement("span");
+
     name.textContent = file.name;
 
     const remove = document.createElement("button");
+
     remove.type = "button";
+
     remove.textContent = "×";
 
     remove.addEventListener("click", () => {
+
       selectedFiles.splice(index, 1);
+
       renderAttachments();
+
     });
 
     item.append(name, remove);
+
     attachmentPreview.appendChild(item);
+
   });
+
 }
 
-console.log("AY PRIME GPT Supabase authentication initialized.");
+
+/* APPLICATION READY */
+
+console.log("AY PRIME GPT initialized.");
+console.log("Supabase authentication connected.");
+console.log("Gemini AI backend connection enabled.");
