@@ -3,6 +3,11 @@ const SUPABASE_URL = "https://vnayksmjrcodyzcyjaxw.supabase.co";
 
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_Yt3UmBJUWxzVZK4czj8DxQ_cRqgshb7";
 
+const GEMINI_URL =
+  "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent";
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
 export default async function handler(request) {
   if (request.method !== "POST") {
     return Response.json(
@@ -21,7 +26,7 @@ export default async function handler(request) {
       );
     }
 
-    // Verify the signed-in Supabase user.
+    // Verify signed-in user
     const authorization = request.headers.get("Authorization") || "";
     const token = authorization.replace(/^Bearer\s+/i, "");
 
@@ -38,7 +43,8 @@ export default async function handler(request) {
         headers: {
           apikey: SUPABASE_PUBLISHABLE_KEY,
           Authorization: `Bearer ${token}`
-        }
+        },
+        signal: AbortSignal.timeout(8000)
       }
     );
 
@@ -53,7 +59,11 @@ export default async function handler(request) {
     const messages = body.messages;
     const mode = body.mode === "code" ? "code" : "chat";
 
-    if (!Array.isArray(messages) || messages.length === 0 || messages.length > 20) {
+    if (
+      !Array.isArray(messages) ||
+      messages.length === 0 ||
+      messages.length > 20
+    ) {
       return Response.json(
         { error: "Invalid conversation. Send up to 20 messages." },
         { status: 400 }
@@ -79,38 +89,65 @@ export default async function handler(request) {
       ? "You are AY PRIME GPT, an expert programming assistant. Generate, debug, explain and improve code. Give complete, practical solutions. When creating projects, explain files and setup steps clearly."
       : "You are AY PRIME GPT, a premium professional AI assistant. Be intelligent, helpful, conversational, accurate and friendly. Explain difficult topics clearly and solve problems step by step.";
 
-    const geminiResponse = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent",
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-goog-api-key": apiKey
-        },
-        body: JSON.stringify({
-          systemInstruction: {
-            parts: [{ text: personality }]
-          },
-          contents,
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 4096
-          }
-        })
+    const payload = {
+      systemInstruction: {
+        parts: [{ text: personality }]
+      },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        maxOutputTokens: 4096
       }
-    );
+    };
 
-    const result = await geminiResponse.json();
+    let geminiResponse;
+    let result;
 
-    if (!geminiResponse.ok) {
-      console.error("Gemini API error:", result);
-      return Response.json(
-        { error: result.error?.message || "AI service request failed." },
-        { status: 502 }
-      );
+    // Retry temporary Gemini failures
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      try {
+        geminiResponse = await fetch(GEMINI_URL, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(12000)
+        });
+
+        result = await geminiResponse.json();
+
+        if (geminiResponse.ok) {
+          break;
+        }
+
+        const retryable = [429, 500, 502, 503, 504]
+          .includes(geminiResponse.status);
+
+        if (!retryable || attempt === 2) {
+          console.error("Gemini API error:", result);
+
+          return Response.json(
+            {
+              error: retryable
+                ? "Gemini is temporarily busy. Please try again shortly."
+                : result.error?.message || "AI service request failed."
+            },
+            { status: 502 }
+          );
+        }
+
+      } catch (error) {
+        if (attempt === 2) {
+          throw error;
+        }
+      }
+
+      await sleep(1000);
     }
 
-    const answer = result.candidates?.[0]?.content?.parts
+    const answer = result?.candidates?.[0]?.content?.parts
       ?.map(part => part.text || "")
       .join("");
 
@@ -127,7 +164,9 @@ export default async function handler(request) {
     console.error("Chat function error:", error);
 
     return Response.json(
-      { error: "Something went wrong. Please try again." },
+      {
+        error: "The AI connection failed. Please try again."
+      },
       { status: 500 }
     );
   }
